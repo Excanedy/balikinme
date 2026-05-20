@@ -3,328 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Balikin.me - Smart QR Generator untuk Barang Hilang</title>
+    <title>Balikin.me - Smart QR Generator</title>
     <style>
-        :root {
-            --primary: #059669; /* Hijau Emerald Modern */
-            --primary-hover: #047857;
-            --bg-main: #f0fdf4; /* Background agak kehijauan soft */
-            --card-bg: #ffffff;
-            --text-main: #0f172a;
-            --text-muted: #475569;
-        }
-
-        body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: var(--bg-main);
-            color: var(--text-main);
-            margin: 0;
-            padding: 40px 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            box-sizing: border-box;
-        }
-
-        .container {
-            display: flex;
-            flex-direction: row;
-            gap: 30px;
-            background: var(--card-bg);
-            padding: 40px;
-            border-radius: 24px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            width: 100%;
-            max-width: 850px;
-        }
-
-        .form-section {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .preview-section {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #f1f5f9;
-            border-radius: 16px;
-            padding: 20px;
-            min-height: 350px;
-        }
-
-        h2 {
-            margin-top: 0;
-            font-size: 28px;
-            font-weight: 700;
-            color: var(--text-main);
-        }
-
-        p.subtitle {
-            color: var(--text-muted);
-            margin-bottom: 25px;
-            font-size: 15px;
-        }
-
-        .input-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px 16px;
-            box-sizing: border-box;
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 15px;
-            transition: all 0.3s;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.1);
-        }
-
-        /* Desain Pilihan Bingkai */
-        .frame-options {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 25px;
-        }
-
-        .frame-btn {
-            padding: 10px;
-            background: white;
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 13px;
-            transition: all 0.2s;
-            text-align: center;
-        }
-
-        .frame-btn.active {
-            border-color: var(--primary);
-            background: #d1fae5;
-            color: var(--primary);
-        }
-
-        button.btn-primary {
-            width: 100%;
-            padding: 14px;
-            background: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        button.btn-primary:hover {
-            background: var(--primary-hover);
-        }
-
-        /* Style Bingkai QR Dinamis */
-        .qr-frame-wrapper {
-            background: white;
-            padding: 20px;
-            border-radius: 16px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            box-sizing: border-box;
-        }
-
-        /* Variasi Bingkai */
-        .frame-style-none { border: none; padding: 10px; }
-        
-        .frame-style-classic {
-            border: 8px solid var(--primary);
-            border-radius: 20px;
-        }
-        
-        .frame-style-scanme {
-            border: 4px solid #0f172a;
-            border-radius: 16px;
-            padding-bottom: 10px;
-        }
-        .frame-style-scanme::after {
-            content: "SCAN ME @ BALIKIN.ME";
-            display: block;
-            margin-top: 12px;
-            font-weight: 800;
-            font-size: 11px;
-            letter-spacing: 1px;
-            color: white;
-            background: #0f172a;
-            padding: 6px 16px;
-            border-radius: 20px;
-        }
-
-        .frame-style-lost {
-            border: 4px dashed #dc2626;
-            border-radius: 16px;
-            padding-top: 10px;
-        }
-        .frame-style-lost::before {
-            content: "NEMU BARANG INI? SCAN BALIKIN.ME";
-            display: block;
-            margin-bottom: 12px;
-            font-weight: 800;
-            font-size: 11px;
-            color: #dc2626;
-        }
-
-        #qrcode {
-            display: inline-block;
-        }
-
-        #qrcode img {
-            display: block;
-        }
-
-        .btn-download {
-            margin-top: 20px;
-            padding: 10px 20px;
-            background: #10b981;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            display: none; 
-            transition: background 0.2s;
-        }
-        .btn-download:hover { background: #059669; }
-
-        @media (max-width: 768px) {
-            .container { flex-direction: column; padding: 25px; }
-            .preview-section { min-height: auto; }
-        }
+        :root { --primary: #059669; --primary-hover: #047857; --bg-main: #f0fdf4; --card-bg: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-main); padding: 40px 20px; display: flex; justify-content: center; min-height: 100vh; }
+        .container { display: flex; gap: 30px; background: var(--card-bg); padding: 40px; border-radius: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 850px; }
+        .form-section, .preview-section { flex: 1; display: flex; flex-direction: column; }
+        .preview-section { align-items: center; justify-content: center; background: #f1f5f9; border-radius: 16px; padding: 20px; }
+        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #e2e8f0; border-radius: 10px; }
+        button.btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .qr-frame-wrapper { background: white; padding: 20px; border-radius: 16px; margin-bottom: 15px; }
+        .btn-action { margin: 5px; padding: 10px 15px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; color: white; }
+        #downloadBtn { background: #10b981; }
+        #saweriaBtn { background: #f59e0b; display: none; }
+        @media (max-width: 768px) { .container { flex-direction: column; } }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
-
 <div class="container">
     <div class="form-section">
         <h2>Balikin.me 🟢</h2>
-        <p class="subtitle">Labeli barang berhargamu. Bantu orang baik mengembalikannya padamu.</p>
-        
-        <div class="input-group">
-            <label>Nama Barang</label>
-            <input type="text" id="itemName" placeholder="Contoh: Dompet Carbon, Kunci Motor">
-        </div>
-        
-        <div class="input-group">
-            <label>Email Pemilik</label>
-            <input type="email" id="ownerEmail" placeholder="Contoh: balikin@mail.com">
-        </div>
-
-        <div class="input-group">
-            <label>Pilih Model Bingkai</label>
-            <div class="frame-options">
-                <button class="frame-btn active" onclick="changeFrame('none', this)">Tanpa Bingkai</button>
-                <button class="frame-btn" onclick="changeFrame('classic', this)">Modern Border</button>
-                <button class="frame-btn" onclick="changeFrame('scanme', this)">Tag "Scan Me"</button>
-                <button class="frame-btn" onclick="changeFrame('lost', this)">Tag "If Found"</button>
-            </div>
-        </div>
-
+        <input type="text" id="itemName" placeholder="Nama Barang">
+        <input type="email" id="ownerEmail" placeholder="Email Pemilik">
         <button class="btn-primary" onclick="registerItem()">Generate QR Code</button>
     </div>
-
     <div class="preview-section">
-        <div id="qrWrapper" class="qr-frame-wrapper frame-style-none">
+        <div id="qrWrapper" class="qr-frame-wrapper">
             <div id="qrcode"></div>
         </div>
-        <button id="downloadBtn" class="btn-download" onclick="downloadQR()">📥 Download Gambar QR</button>
+        <button id="downloadBtn" class="btn-action" onclick="downloadQR()" style="display:none">📥 Download QR</button>
+        <a id="saweriaBtn" class="btn-action" href="https://saweria.co/balikinme" target="_blank">💰 Sawer Pemilik (Saweria)</a>
     </div>
 </div>
 
 <script>
-    let currentFrameClass = 'frame-style-none';
-    let qrcodeInstance = null;
-
-    function changeFrame(styleType, buttonEl) {
-        document.querySelectorAll('.frame-btn').forEach(btn => btn.classList.remove('active'));
-        buttonEl.classList.add('active');
-
-        const wrapper = document.getElementById('qrWrapper');
-        wrapper.classList.remove('frame-style-none', 'frame-style-classic', 'frame-style-scanme', 'frame-style-lost');
-        
-        currentFrameClass = `frame-style-${styleType}`;
-        wrapper.classList.add(currentFrameClass);
-    }
-
     async function registerItem() {
         const itemName = document.getElementById('itemName').value;
         const ownerEmail = document.getElementById('ownerEmail').value;
         const qrContainer = document.getElementById('qrcode');
         
-        if(!itemName || !ownerEmail) return alert("Mohon isi semua data!");
-
+        if(!itemName || !ownerEmail) return alert("Isi Nama & Email dulu ya!");
+        
         qrContainer.innerHTML = "";
-
-      const response = await fetch('/api/laporkan', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ 
-        nama_barang: itemName, 
-        deskripsi: "Registrasi Smart QR Code", 
-        lokasi: "Sistem QR Otomatis", 
-        kontak_pemilik: ownerEmail, 
-        tipe_laporan: "Amankan" 
-    })
-});
-
+        const response = await fetch('/api/laporkan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nama_barang: itemName, kontak_pemilik: ownerEmail })
+        });
         const data = await response.json();
+        
         if(data.success) {
-            qrcodeInstance = new QRCode(qrContainer, {
-                text: data.scanUrl,
-                width: 180,
-                height: 180,
-                colorDark : "#0f172a",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.H
+            new QRCode(qrContainer, {
+                text: `https://balikinme.vercel.app/lapor/${data.data.entryId}`,
+                width: 180, height: 180
             });
-
-            setTimeout(() => {
-                document.getElementById('downloadBtn').style.display = 'block';
-            }, 300);
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+            document.getElementById('saweriaBtn').style.display = 'inline-block';
         }
     }
-
+    
     function downloadQR() {
-        const wrapper = document.getElementById('qrWrapper');
-        const itemName = document.getElementById('itemName').value || "QR-Code";
-
-        html2canvas(wrapper, {
-            backgroundColor: null,
-            scale: 3 // Kualitas HD agar cetakan jernih tidak pecah
-        }).then(canvas => {
+        html2canvas(document.getElementById('qrWrapper')).then(canvas => {
             const link = document.createElement('a');
-            link.download = `QR_${itemName.replace(/\s+/g, '_')}.png`;
+            link.download = 'QR_BalikinMe.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
         });
