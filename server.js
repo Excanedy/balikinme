@@ -133,9 +133,8 @@ app.post('/api/kirim-email', async (req, res) => {
     }
 });
 
-// Wildcard Route: Menyajikan antarmuka file HTML jika user mengakses rute acak
-// GANTI YANG LAMA MENJADI FORMAT SEPERTI INI (DIJAMIN AMAN DI EXPRESS v5):
-app.get('(.*)', (req, res) => {
+// Wildcard Route: Kompatibel penuh dengan aturan strict router Express v5
+app.get('/:match(.*)', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
