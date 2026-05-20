@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barang Ditemukan!</title>
+    <style>
+        body { font-family: sans-serif; background: #fff5f5; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; border-top: 5px solid #dc3545; }
+        textarea { width: 100%; height: 80px; padding: 10px; margin: 15px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; resize: none; }
+        button { width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 style="color: #dc3545;">Halo, Orang Baik!</h2>
+    <p>Kamu telah memindai QR code pada barang yang hilang:</p>
+    <h3 id="itemDisplay">Memuat data barang...</h3>
+    
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+    
+    <p style="text-align: left; font-size: 14px; color: #555;">Kirim pesan aman ke pemilik (Sebutkan lokasi ketemu atau kontak kamu):</p>
+    <textarea id="finderMessage" placeholder="Contoh: Saya nemu dompet ini di Cafe Suka Maju meja nomor 4, ini nomor WA saya 0812..."></textarea>
+    <button onclick="sendNotification()">Hubungi Pemilik Barang</button>
+</div>
+
+<script>
+    // Ambil QR ID dari URL parameter (?id=QR-XXXXX)
+    const urlParams = new URLSearchParams(window.location.search);
+    const qrId = urlParams.get('id');
+
+    // Load nama barang saat halaman dibuka
+    async function loadItem() {
+        if (!qrId) {
+            document.getElementById('itemDisplay').innerText = "ID QR Tidak Valid!";
+            return;
+        }
+        const response = await fetch(`/api/item/${qrId}`);
+        const data = await response.json();
+        if(data.success) {
+            document.getElementById('itemDisplay').innerText = data.itemName;
+        } else {
+            document.getElementById('itemDisplay').innerText = "Barang tidak terdaftar.";
+        }
+    }
+
+    // Kirim pesan ke pemilik
+    async function sendNotification() {
+        const messageFromFinder = document.getElementById('finderMessage').value;
+        if(!messageFromFinder) return alert("Tulis pesan terlebih dahulu agar pemilik tahu!");
+
+        const response = await fetch('/api/notify-owner', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qrId, messageFromFinder })
+        });
+
+        const data = await response.json();
+        if(data.success) {
+            alert("Pesan aman berhasil dikirim! Terima kasih atas kebaikanmu.");
+        }
+    }
+
+    loadItem();
+</script>
+</body>
+</html>
