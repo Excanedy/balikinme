@@ -12,7 +12,6 @@ const app = express();
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// Menyambungkan folder public (tempat index.html, style.css, dll)
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ==========================================
@@ -59,7 +58,6 @@ const mailTransporter = nodemailer.createTransport({
 // 3. JALUR API & PENANGANAN EROR GRANULAR
 // ==========================================
 
-// Endpoint: Menyimpan Data Laporan ke MySQL
 app.post('/api/laporkan', async (req, res) => {
     try {
         const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
@@ -98,7 +96,6 @@ app.post('/api/laporkan', async (req, res) => {
     }
 });
 
-// Endpoint: Mengirim notifikasi email otomatis lewat SMTP Relay Gmail
 app.post('/api/kirim-email', async (req, res) => {
     const { email_tujuan, subjek, pesan } = req.body;
 
@@ -133,8 +130,8 @@ app.post('/api/kirim-email', async (req, res) => {
     }
 });
 
-// Wildcard Route: Kompatibel penuh dengan aturan strict router Express v5
-app.get('/:match(.*)', (req, res) => {
+// Wildcard Route: Kompatibel penuh dengan Express v5
+app.get('/:match*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -148,5 +145,4 @@ if (process.env.NODE_ENV !== 'production') {
     });
 }
 
-// EKSPOR UTAMA
 module.exports = app;
