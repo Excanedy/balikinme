@@ -2,21 +2,21 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Balikin.me - Smart QR Generator</title>
     <style>
-        :root { --primary: #059669; --primary-hover: #047857; --bg-main: #f0fdf4; --card-bg: #ffffff; }
+        :root { --primary: #059669; --bg-main: #f0fdf4; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg-main); padding: 40px 20px; display: flex; justify-content: center; min-height: 100vh; }
-        .container { display: flex; gap: 30px; background: var(--card-bg); padding: 40px; border-radius: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05); width: 100%; max-width: 850px; }
+        .container { display: flex; gap: 30px; background: white; padding: 40px; border-radius: 24px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); width: 100%; max-width: 900px; }
         .form-section, .preview-section { flex: 1; display: flex; flex-direction: column; }
-        .preview-section { align-items: center; justify-content: center; background: #f1f5f9; border-radius: 16px; padding: 20px; }
-        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #e2e8f0; border-radius: 10px; }
-        button.btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
-        .qr-frame-wrapper { background: white; padding: 20px; border-radius: 16px; margin-bottom: 15px; }
-        .btn-action { margin: 5px; padding: 10px 15px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; color: white; }
-        #downloadBtn { background: #10b981; }
-        #saweriaBtn { background: #f59e0b; display: none; }
-        @media (max-width: 768px) { .container { flex-direction: column; } }
+        input, select { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #e2e8f0; border-radius: 10px; }
+        button.btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; }
+        .qr-frame-wrapper { background: white; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; }
+        .frame-none { border: none; }
+        .frame-classic { border: 8px solid var(--primary); border-radius: 20px; }
+        .frame-scanme { border: 4px solid #0f172a; border-radius: 16px; }
+        .frame-lost { border: 4px dashed #dc2626; border-radius: 16px; }
+        .border-text { font-weight: 800; font-size: 12px; margin: 10px 0; text-transform: uppercase; }
+        .btn-action { margin-top: 10px; padding: 10px; border: none; border-radius: 8px; cursor: pointer; color: white; display: none; text-decoration: none; text-align: center; }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -27,26 +27,42 @@
         <h2>Balikin.me 🟢</h2>
         <input type="text" id="itemName" placeholder="Nama Barang">
         <input type="email" id="ownerEmail" placeholder="Email Pemilik">
+        <select id="frameStyle" onchange="updatePreview()">
+            <option value="frame-none">Tanpa Bingkai</option>
+            <option value="frame-classic">Modern Border</option>
+            <option value="frame-scanme">Tag "Scan Me"</option>
+            <option value="frame-lost">Tag "If Found"</option>
+        </select>
+        <input type="text" id="customText" placeholder="Teks di border (Contoh: BALIKIN PUNYA GUE)" oninput="updatePreview()">
         <button class="btn-primary" onclick="registerItem()">Generate QR Code</button>
     </div>
     <div class="preview-section">
-        <div id="qrWrapper" class="qr-frame-wrapper">
+        <div id="qrWrapper" class="qr-frame-wrapper frame-none">
+            <div id="borderTop" class="border-text"></div>
             <div id="qrcode"></div>
+            <div id="borderBottom" class="border-text"></div>
         </div>
-        <button id="downloadBtn" class="btn-action" onclick="downloadQR()" style="display:none">📥 Download QR</button>
-        <a id="saweriaBtn" class="btn-action" href="https://saweria.co/balikinme" target="_blank">💰 Sawer Pemilik (Saweria)</a>
+        <button id="downloadBtn" class="btn-action" style="background:#10b981; display:none" onclick="downloadQR()">📥 Download QR</button>
+        <a id="saweriaBtn" class="btn-action" href="https://saweria.co/balikinme" target="_blank" style="background:#f59e0b; display:none">💰 Sawer Pemilik</a>
     </div>
 </div>
 
 <script>
+    function updatePreview() {
+        const style = document.getElementById('frameStyle').value;
+        const text = document.getElementById('customText').value;
+        const wrapper = document.getElementById('qrWrapper');
+        wrapper.className = `qr-frame-wrapper ${style}`;
+        document.getElementById('borderTop').innerText = text;
+        document.getElementById('borderBottom').innerText = style === 'frame-lost' ? 'TOLONG HUBUNGI EMAIL' : '';
+    }
+
     async function registerItem() {
         const itemName = document.getElementById('itemName').value;
         const ownerEmail = document.getElementById('ownerEmail').value;
-        const qrContainer = document.getElementById('qrcode');
+        if(!itemName || !ownerEmail) return alert("Isi Data!");
         
-        if(!itemName || !ownerEmail) return alert("Isi Nama & Email dulu ya!");
-        
-        qrContainer.innerHTML = "";
+        document.getElementById('qrcode').innerHTML = "";
         const response = await fetch('/api/laporkan', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -55,15 +71,15 @@
         const data = await response.json();
         
         if(data.success) {
-            new QRCode(qrContainer, {
+            new QRCode(document.getElementById('qrcode'), {
                 text: `https://balikinme.vercel.app/lapor/${data.data.entryId}`,
                 width: 180, height: 180
             });
-            document.getElementById('downloadBtn').style.display = 'inline-block';
-            document.getElementById('saweriaBtn').style.display = 'inline-block';
+            document.getElementById('downloadBtn').style.display = 'block';
+            document.getElementById('saweriaBtn').style.display = 'block';
         }
     }
-    
+
     function downloadQR() {
         html2canvas(document.getElementById('qrWrapper')).then(canvas => {
             const link = document.createElement('a');
