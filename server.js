@@ -1,148 +1,30 @@
 const express = require('express');
 const mysql = require('mysql2/promise');
 const path = require('path');
-const nodemailer = require('nodemailer');
 require('dotenv').config();
-
 const app = express();
 
-// ==========================================
-// KONSOLIDASI MIDDLEWARE & ASSET STATIS
-// ==========================================
-app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ==========================================
-// 1. MANAJEMEN KONEKSI DATABASE (SERVERLESS OPTIMIZED)
-// ==========================================
 let dbPool;
-
-const getDatabaseConnection = () => {
-    if (!dbPool) {
-        if (!process.env.DB_HOST || !process.env.DB_USER || !process.env.DB_PASSWORD || !process.env.DB_NAME) {
-            throw new Error("Missing critical Database Environment Variables in Vercel Settings!");
-        }
-
-        dbPool = mysql.createPool({
-            host: process.env.DB_HOST,
-            user: process.env.DB_USER,
-            password: process.env.DB_PASSWORD,
-            database: process.env.DB_NAME,
-            port: parseInt(process.env.DB_PORT, 10) || 3306,
-            waitForConnections: true,
-            connectionLimit: 4, 
-            queueLimit: 0,
-            ssl: {
-                rejectUnauthorized: false 
-            },
-            connectTimeout: 10000 
-        });
-    }
+const getPool = () => {
+    if (!dbPool) dbPool = mysql.createPool({ host: process.env.DB_HOST, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME, ssl: { rejectUnauthorized: false } });
     return dbPool;
 };
 
-// ==========================================
-// 2. SISTEM TRANSPORTASI EMAIL (NODEMAILER)
-// ==========================================
-const mailTransporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: 'balikinme@gmail.com',         
-        pass: 'ekfzgamvwrfzrwmo'             
-    }
-});
-
-// ==========================================
-// 3. JALUR API & PENANGANAN EROR GRANULAR
-// ==========================================
-
 app.post('/api/laporkan', async (req, res) => {
-    try {
-        const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
-        
-        if (!nama_barang || !kontak_pemilik) {
-            return res.status(400).json({
-                success: false,
-                message: 'Nama barang dan kontak pemilik wajib diisi!'
-            });
-        }
-
-        const pool = getDatabaseConnection();
-        const sqlQuery = 'INSERT INTO laporan_barang (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)';
-        
-        const [executionResult] = await pool.execute(sqlQuery, [
-            nama_barang,
-            deskripsi || null,
-            lokasi || null,
-            kontak_pemilik,
-            tipe_laporan || 'Amankan'
-        ]);
-
-        return res.status(201).json({
-            success: true,
-            message: 'Laporan berhasil disimpan ke database cloud!',
-            data: { entryId: executionResult.insertId }
-        });
-
-    } catch (dbError) {
-        console.error('❌ [Database Exception Error]:', dbError.stack || dbError.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Gagal berinteraksi dengan database server.',
-            error: dbError.message
-        });
-    }
+    const [result] = await getPool().execute('INSERT INTO laporan_barang (nama_barang, kontak_pemilik) VALUES (?, ?)', [req.body.nama_barang, req.body.kontak_pemilik]);
+    res.json({ success: true, data: { entryId: result.insertId } });
 });
 
-app.post('/api/kirim-email', async (req, res) => {
-    const { email_tujuan, subjek, pesan } = req.body;
-
-    if (!email_tujuan || !subjek || !pesan) {
-        return res.status(400).json({
-            success: false,
-            message: 'Gagal memproses: Parameter email_tujuan, subjek, dan pesan wajib disertakan.'
-        });
-    }
-
-    const mailOptions = {
-        from: '"Balikin.me System" <balikinme@gmail.com>',
-        to: email_tujuan,
-        subject: subjek,
-        text: pesan
-    };
-
-    try {
-        await mailTransporter.sendMail(mailOptions);
-        return res.status(200).json({
-            success: true,
-            message: 'Email notifikasi berhasil dilempar ke server tujuan.'
-        });
-
-    } catch (smtpError) {
-        console.error('❌ [SMTP Gateway Exception Error]:', smtpError.stack || smtpError.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Gagal memproses pengiriman email via SMTP.',
-            error: process.env.NODE_ENV === 'production' ? 'Mail delivery failed.' : smtpError.message
-        });
-    }
+app.get('/api/barang/:id', async (req, res) => {
+    const [rows] = await getPool().execute('SELECT * FROM laporan_barang WHERE id = ?', [req.params.id]);
+    rows.length ? res.json({ success: true, data: rows[0] }) : res.status(404).json({ success: false });
 });
 
-// Wildcard Route Menggunakan Regex Murni JavaScript (Bypass Path-to-Regexp Error)
-app.get(/^(?!\/api).*$/, (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+app.get(/^(?!\/api).*$/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-// ==========================================
-// 4. MANAGEMENT PORT (BYPASS UNTUK VERCEL PRODUCTION)
-// ==========================================
-if (process.env.NODE_ENV !== 'production') {
-    const LOCAL_PORT = process.env.PORT || 3000;
-    app.listen(LOCAL_PORT, () => {
-        console.log("🚀 Lingkungan sandbox lokal menyala.");
-    });
-}
-
+const PORT = process.env.PORT || 3000;
+if (process.env.NODE_ENV !== 'production') app.listen(PORT);
 module.exports = app;
