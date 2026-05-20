@@ -22,7 +22,6 @@ let dbPool;
 
 const getDatabaseConnection = () => {
     if (!dbPool) {
-        // Validasi dini variabel lingkungan agar tidak silent crash
         if (!process.env.DB_HOST || !process.env.DB_USER || !process.env.DB_PASSWORD || !process.env.DB_NAME) {
             throw new Error("Missing critical Database Environment Variables in Vercel Settings!");
         }
@@ -34,12 +33,12 @@ const getDatabaseConnection = () => {
             database: process.env.DB_NAME,
             port: parseInt(process.env.DB_PORT, 10) || 3306,
             waitForConnections: true,
-            connectionLimit: 4, // Batas ideal untuk menahan cold start serverless
+            connectionLimit: 4, 
             queueLimit: 0,
             ssl: {
-                rejectUnauthorized: false // Wajib diaktifkan untuk cluster cloud Aiven
+                rejectUnauthorized: false 
             },
-            connectTimeout: 10000 // Timeout 10 detik jika jaringan cloud terhambat
+            connectTimeout: 10000 
         });
     }
     return dbPool;
@@ -51,8 +50,8 @@ const getDatabaseConnection = () => {
 const mailTransporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: 'balikinme@gmail.com',         // Email operasional terpasang langsung
-        pass: 'ekfzgamvwrfzrwmo'             // App Password terpasang langsung
+        user: 'balikinme@gmail.com',         
+        pass: 'ekfzgamvwrfzrwmo'             
     }
 });
 
@@ -60,52 +59,41 @@ const mailTransporter = nodemailer.createTransport({
 // 3. JALUR API & PENANGANAN EROR GRANULAR
 // ==========================================
 
-// PASTIKAN STRUKTUR BARIS 64 SEPERTI INI (Tidak ada tanda '...' atau '=> {' ganda di ujung)
+// Endpoint: Menyimpan Data Laporan ke MySQL
 app.post('/api/laporkan', async (req, res) => {
     try {
         const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
         
-        // Di sini kode query INSERT INTO database kamu
-        const query = `INSERT INTO laporan_barang (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)`;
-        
-        db.query(query, [nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan], (err, result) => {
-            if (err) {
-                console.error(err);
-                return res.status(500).json({ error: err.message });
-            }
-            res.status(200).json({ message: "Data berhasil disimpan!", id: result.insertId });
-        });
+        if (!nama_barang || !kontak_pemilik) {
+            return res.status(400).json({
+                success: false,
+                message: 'Nama barang dan kontak pemilik wajib diisi!'
+            });
+        }
 
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-}); // Penutup rute harus rapi seperti ini
-
-    try {
         const pool = getDatabaseConnection();
-        const sqlQuery = 'INSERT INTO laporan (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)';
+        const sqlQuery = 'INSERT INTO laporan_barang (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)';
         
         const [executionResult] = await pool.execute(sqlQuery, [
             nama_barang,
             deskripsi || null,
-            lokasi,
+            lokasi || null,
             kontak_pemilik,
-            tipe_laporan
+            tipe_laporan || 'Amankan'
         ]);
 
         return res.status(201).json({
             success: true,
-            message: 'Laporan berhasil disimpan ke database!',
+            message: 'Laporan berhasil disimpan ke database cloud!',
             data: { entryId: executionResult.insertId }
         });
 
     } catch (dbError) {
         console.error('❌ [Database Exception Error]:', dbError.stack || dbError.message);
-        
         return res.status(500).json({
             success: false,
             message: 'Gagal berinteraksi dengan database server.',
-            error: process.env.NODE_ENV === 'production' ? 'Internal server fault.' : dbError.message
+            error: dbError.message
         });
     }
 });
@@ -114,7 +102,6 @@ app.post('/api/laporkan', async (req, res) => {
 app.post('/api/kirim-email', async (req, res) => {
     const { email_tujuan, subjek, pesan } = req.body;
 
-    // Validasi payload parameter email
     if (!email_tujuan || !subjek || !pesan) {
         return res.status(400).json({
             success: false,
@@ -131,7 +118,6 @@ app.post('/api/kirim-email', async (req, res) => {
 
     try {
         await mailTransporter.sendMail(mailOptions);
-
         return res.status(200).json({
             success: true,
             message: 'Email notifikasi berhasil dilempar ke server tujuan.'
@@ -139,7 +125,6 @@ app.post('/api/kirim-email', async (req, res) => {
 
     } catch (smtpError) {
         console.error('❌ [SMTP Gateway Exception Error]:', smtpError.stack || smtpError.message);
-        
         return res.status(500).json({
             success: false,
             message: 'Gagal memproses pengiriman email via SMTP.',
@@ -163,5 +148,5 @@ if (process.env.NODE_ENV !== 'production') {
     });
 }
 
-// EKSPOR UTAMA: Wajib diekspor sebagai fungsi agar bisa dibungkus oleh Vercel Serverless Architecture
+// EKSPOR UTAMA
 module.exports = app;
