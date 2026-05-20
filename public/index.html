@@ -286,11 +286,17 @@
 
         qrContainer.innerHTML = "";
 
-        const response = await fetch('/api/register-item', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ itemName, ownerEmail })
-        });
+      const response = await fetch('/api/laporkan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+        nama_barang: itemName, 
+        deskripsi: "Registrasi Smart QR Code", 
+        lokasi: "Sistem QR Otomatis", 
+        kontak_pemilik: ownerEmail, 
+        tipe_laporan: "Amankan" 
+    })
+});
 
         const data = await response.json();
         if(data.success) {
