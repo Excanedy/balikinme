@@ -130,8 +130,8 @@ app.post('/api/kirim-email', async (req, res) => {
     }
 });
 
-// Wildcard Route Resmi untuk Express v5
-app.get('/:splat+', (req, res) => {
+// Wildcard Route Menggunakan Regex Murni JavaScript (Bypass Path-to-Regexp Error)
+app.get(/^(?!\/api).*$/, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
