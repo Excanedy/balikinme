@@ -60,17 +60,26 @@ const mailTransporter = nodemailer.createTransport({
 // 3. JALUR API & PENANGANAN EROR GRANULAR
 // ==========================================
 
-// Endpoint: Menyimpan laporan data barang hilang atau ketemu
-app.post('/api/laporkan', async (req, res) => { ... }) => {
-    const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
-
-    // Validasi data input fundamental sebelum menyentuh database
-    if (!nama_barang || !lokasi || !kontak_pemilik || !tipe_laporan) {
-        return res.status(400).json({
-            success: false,
-            message: 'Gagal memproses: Parameter nama_barang, lokasi, kontak_pemilik, dan tipe_laporan wajib diisi.'
+// PASTIKAN STRUKTUR BARIS 64 SEPERTI INI (Tidak ada tanda '...' atau '=> {' ganda di ujung)
+app.post('/api/laporkan', async (req, res) => {
+    try {
+        const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
+        
+        // Di sini kode query INSERT INTO database kamu
+        const query = `INSERT INTO laporan_barang (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)`;
+        
+        db.query(query, [nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan], (err, result) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: err.message });
+            }
+            res.status(200).json({ message: "Data berhasil disimpan!", id: result.insertId });
         });
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
     }
+}); // Penutup rute harus rapi seperti ini
 
     try {
         const pool = getDatabaseConnection();
