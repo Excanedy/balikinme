@@ -21,7 +21,6 @@
             margin: 0;
             padding: 40px 20px;
             display: flex;
-            flex-direction: column;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
@@ -38,7 +37,6 @@
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
             width: 100%;
             max-width: 850px;
-            margin-bottom: 20px;
         }
 
         .form-section {
@@ -84,24 +82,23 @@
             font-size: 14px;
         }
 
-        input, select {
+        input {
             width: 100%;
             padding: 12px 16px;
             box-sizing: border-box;
             border: 2px solid #e2e8f0;
             border-radius: 10px;
             font-size: 15px;
-            background: #ffffff;
             transition: all 0.3s;
-            font-family: inherit;
         }
 
-        input:focus, select:focus {
+        input:focus {
             outline: none;
             border-color: var(--primary);
             box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.1);
         }
 
+        /* Desain Pilihan Bingkai */
         .frame-options {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -144,6 +141,7 @@
             background: var(--primary-hover);
         }
 
+        /* Style Bingkai QR Dinamis */
         .qr-frame-wrapper {
             background: white;
             padding: 20px;
@@ -156,6 +154,7 @@
             box-sizing: border-box;
         }
 
+        /* Variasi Bingkai */
         .frame-style-none { border: none; padding: 10px; }
         
         .frame-style-classic {
@@ -217,34 +216,6 @@
         }
         .btn-download:hover { background: #059669; }
 
-        .saweria-footer {
-            text-align: center;
-            margin-top: 10px;
-        }
-        .btn-saweria {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #f59e0b;
-            color: white;
-            text-decoration: none;
-            padding: 10px 20px;
-            border-radius: 50px;
-            font-weight: bold;
-            font-size: 14px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-            transition: transform 0.2s, background-color 0.2s;
-        }
-        .btn-saweria:hover {
-            background: #d97706;
-            transform: scale(1.05);
-        }
-        .copyright-text {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-top: 12px;
-        }
-
         @media (max-width: 768px) {
             .container { flex-direction: column; padding: 25px; }
             .preview-section { min-height: auto; }
@@ -265,7 +236,6 @@
             <input type="text" id="itemName" placeholder="Contoh: Dompet Carbon, Kunci Motor">
         </div>
         
-        <!-- DIKEMBALIKAN JADI EMAIL PEMILIK -->
         <div class="input-group">
             <label>Email Pemilik</label>
             <input type="email" id="ownerEmail" placeholder="Contoh: balikin@mail.com">
@@ -292,13 +262,6 @@
     </div>
 </div>
 
-<footer class="saweria-footer">
-    <a href="https://saweria.co/balikinme" target="_blank" rel="noopener noreferrer" class="btn-saweria">
-        ☕ <span>Buy Me a Coffee via Saweria</span>
-    </a>
-    <div class="copyright-text">&copy; 2026 Balikin.me. All rights reserved.</div>
-</footer>
-
 <script>
     let currentFrameClass = 'frame-style-none';
     let qrcodeInstance = null;
@@ -323,43 +286,26 @@
 
         qrContainer.innerHTML = "";
 
-        try {
-            // Mapped langsung ke parameter server.js (ownerEmail masuk ke field kontak_pemilik)
-            const response = await fetch('/api/laporkan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    nama_barang: itemName, 
-                    deskripsi: "Registrasi Smart QR Code", 
-                    lokasi: "Sistem QR Otomatis", 
-                    kontak_pemilik: ownerEmail, 
-                    tipe_laporan: "Amankan" 
-                })
+        const response = await fetch('/api/register-item', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itemName, ownerEmail })
+        });
+
+        const data = await response.json();
+        if(data.success) {
+            qrcodeInstance = new QRCode(qrContainer, {
+                text: data.scanUrl,
+                width: 180,
+                height: 180,
+                colorDark : "#0f172a",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
             });
 
-            const data = await response.json();
-            
-            if(response.ok && data.success) {
-                const scanUrl = `https://balikinme.vercel.app/scan.html?item_id=${data.data?.entryId || 'unknown'}`;
-
-                qrcodeInstance = new QRCode(qrContainer, {
-                    text: scanUrl,
-                    width: 180,
-                    height: 180,
-                    colorDark : "#0f172a",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.H
-                });
-
-                setTimeout(() => {
-                    document.getElementById('downloadBtn').style.display = 'block';
-                }, 300);
-            } else {
-                alert('Gagal dari server: ' + (data.message || 'Terjadi kesalahan sistem.'));
-            }
-        } catch (error) {
-            console.error('❌ Error Client Fetch:', error);
-            alert('Gagal menghubungi server backend.');
+            setTimeout(() => {
+                document.getElementById('downloadBtn').style.display = 'block';
+            }, 300);
         }
     }
 
@@ -369,7 +315,7 @@
 
         html2canvas(wrapper, {
             backgroundColor: null,
-            scale: 3
+            scale: 3 // Kualitas HD agar cetakan jernih tidak pecah
         }).then(canvas => {
             const link = document.createElement('a');
             link.download = `QR_${itemName.replace(/\s+/g, '_')}.png`;
