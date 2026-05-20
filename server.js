@@ -6,27 +6,25 @@ require('dotenv').config();
 
 const app = express();
 
-// Middleware parsing incoming request body
+// ==========================================
+// KONSOLIDASI MIDDLEWARE & ASSET STATIS
+// ==========================================
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// Serve static UI assets from the public directory
+// Menyambungkan folder public (tempat index.html, style.css, dll)
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ==========================================
-// 1. DATABASE CONNECTION MANAGEMENT (OPTIMIZED FOR SERVERLESS ENVIRONMENT)
+// 1. MANAJEMEN KONEKSI DATABASE (SERVERLESS OPTIMIZED)
 // ==========================================
-// Reusing a single pool instance across multiple invocations when the serverless container stays warm.
 let dbPool;
 
 const getDatabaseConnection = () => {
     if (!dbPool) {
-        // Core environment variable validation to intercept connection crashes early
-        const requiredEnvVars = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
-        const missingVars = requiredEnvVars.filter(envVar => !process.env[envVar]);
-
-        if (missingVars.length > 0) {
-            throw new Error(`Critical deployment failure: Missing required database configuration environment variables (${missingVars.join(', ')}).`);
+        // Validasi dini variabel lingkungan agar tidak silent crash
+        if (!process.env.DB_HOST || !process.env.DB_USER || !process.env.DB_PASSWORD || !process.env.DB_NAME) {
+            throw new Error("Missing critical Database Environment Variables in Vercel Settings!");
         }
 
         dbPool = mysql.createPool({
@@ -36,87 +34,86 @@ const getDatabaseConnection = () => {
             database: process.env.DB_NAME,
             port: parseInt(process.env.DB_PORT, 10) || 3306,
             waitForConnections: true,
-            connectionLimit: 4, // Low ceiling to avoid exhausting cloud connection thresholds on fast concurrent cold starts
+            connectionLimit: 4, // Batas ideal untuk menahan cold start serverless
             queueLimit: 0,
             ssl: {
-                rejectUnauthorized: false // Required configuration alignment for remote relational databases like Aiven
+                rejectUnauthorized: false // Wajib diaktifkan untuk cluster cloud Aiven
             },
-            connectTimeout: 12000 // Graceful 12-second execution timeout before network route failure
+            connectTimeout: 10000 // Timeout 10 detik jika jaringan cloud terhambat
         });
     }
     return dbPool;
 };
 
 // ==========================================
-// 2. STABLE MAIL DELIVERY ARCHITECTURE (NODEMAILER)
+// 2. SISTEM TRANSPORTASI EMAIL (NODEMAILER)
 // ==========================================
 const mailTransporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: 'balikinme@gmail.com',
-        pass: 'ekfzgamvwrfzrwmo'
+        user: 'balikinme@gmail.com',         // Email operasional terpasang langsung
+        pass: 'ekfzgamvwrfzrwmo'             // App Password terpasang langsung
     }
 });
 
 // ==========================================
-// 3. API ENDPOINTS & GRANULAR EXCEPTION HANDLING
+// 3. JALUR API & PENANGANAN EROR GRANULAR
 // ==========================================
 
-// Endpoint: Process and persist lost/found item log entries
+// Endpoint: Menyimpan laporan data barang hilang atau ketemu
 app.post('/api/laporkan', async (req, res) => {
     const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
 
-    // Schema Validation Guard
+    // Validasi data input fundamental sebelum menyentuh database
     if (!nama_barang || !lokasi || !kontak_pemilik || !tipe_laporan) {
         return res.status(400).json({
             success: false,
-            message: 'Bad Request: Required transactional arguments missing (nama_barang, lokasi, kontak_pemilik, and tipe_laporan are mandatory).'
+            message: 'Gagal memproses: Parameter nama_barang, lokasi, kontak_pemilik, dan tipe_laporan wajib diisi.'
         });
     }
 
     try {
-        const poolInstance = getDatabaseConnection();
-        const sqlStatement = 'INSERT INTO laporan (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)';
+        const pool = getDatabaseConnection();
+        const sqlQuery = 'INSERT INTO laporan (nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan) VALUES (?, ?, ?, ?, ?)';
         
-        const [executionResult] = await poolInstance.execute(sqlStatement, [
-            nama_barang, 
-            deskripsi || null, 
-            lokasi, 
-            kontak_pemilik, 
+        const [executionResult] = await pool.execute(sqlQuery, [
+            nama_barang,
+            deskripsi || null,
+            lokasi,
+            kontak_pemilik,
             tipe_laporan
         ]);
 
         return res.status(201).json({
             success: true,
-            message: 'Transaction persistent: Record inserted and indexed successfully.',
+            message: 'Laporan berhasil disimpan ke database!',
             data: { entryId: executionResult.insertId }
         });
 
     } catch (dbError) {
-        console.error('❌ [Database Engine Exception]:', dbError.stack || dbError.message);
+        console.error('❌ [Database Exception Error]:', dbError.stack || dbError.message);
         
-        // Obfuscate strict runtime exceptions from the final surface client in staging/production contexts
         return res.status(500).json({
             success: false,
-            message: 'Internal Database Interface Failure: Transaction state aborted.',
-            error: process.env.NODE_ENV === 'production' ? 'Internal transaction pipeline fault.' : dbError.message
+            message: 'Gagal berinteraksi dengan database server.',
+            error: process.env.NODE_ENV === 'production' ? 'Internal server fault.' : dbError.message
         });
     }
 });
 
-// Endpoint: Dispatch atomic notification templates via SMTP
+// Endpoint: Mengirim notifikasi email otomatis lewat SMTP Relay Gmail
 app.post('/api/kirim-email', async (req, res) => {
     const { email_tujuan, subjek, pesan } = req.body;
 
-    // Contract Validation Guard
+    // Validasi payload parameter email
     if (!email_tujuan || !subjek || !pesan) {
         return res.status(400).json({
             success: false,
-            message: 'Bad Request: Required mail configuration arguments missing (email_tujuan, subjek, and pesan are mandatory).'
+            message: 'Gagal memproses: Parameter email_tujuan, subjek, dan pesan wajib disertakan.'
         });
     }
 
-    const contextualMailPayload = {
+    const mailOptions = {
         from: '"Balikin.me System" <balikinme@gmail.com>',
         to: email_tujuan,
         subject: subjek,
@@ -124,39 +121,38 @@ app.post('/api/kirim-email', async (req, res) => {
     };
 
     try {
-        await mailTransporter.sendMail(contextualMailPayload);
+        await mailTransporter.sendMail(mailOptions);
 
         return res.status(200).json({
             success: true,
-            message: 'Transport operation acknowledged: Message successfully accepted by SMTP server relay.'
+            message: 'Email notifikasi berhasil dilempar ke server tujuan.'
         });
 
     } catch (smtpError) {
-        console.error('❌ [SMTP Relay Gateway Exception]:', smtpError.stack || smtpError.message);
+        console.error('❌ [SMTP Gateway Exception Error]:', smtpError.stack || smtpError.message);
         
         return res.status(500).json({
             success: false,
-            message: 'Internal Mail Layer Failure: Message state dropped.',
-            error: process.env.NODE_ENV === 'production' ? 'Mail dispatch failure.' : smtpError.message
+            message: 'Gagal memproses pengiriman email via SMTP.',
+            error: process.env.NODE_ENV === 'production' ? 'Mail delivery failed.' : smtpError.message
         });
     }
 });
 
-// Catch-All Wildcard Handler for Single Page Application client-side routing structures
+// Wildcard Route: Menyajikan antarmuka file HTML jika user mengakses rute acak
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // ==========================================
-// 4. EMBEDDED APPLICATION RUNTIME LISTENER
+// 4. MANAGEMENT PORT (BYPASS UNTUK VERCEL PRODUCTION)
 // ==========================================
-// Explicit conditional verification avoiding active long-lived process configurations inside automated Serverless workflows.
 if (process.env.NODE_ENV !== 'production') {
-    const LOCAL_RUN_PORT = process.env.PORT || 3000;
-    app.listen(LOCAL_RUN_PORT, () => {
-        console.log(`🚀 Dedicated sandbox execution context live at http://localhost:${LOCAL_RUN_PORT}`);
+    const LOCAL_PORT = process.env.PORT || 3000;
+    app.listen(LOCAL_PORT, () => {
+        console.log(`🚀 Lingkungan sandbox lokal menyala di http://localhost:${LOCAL_PORT}`);
     });
 }
 
-// Module export registration structure matching serverless functional routing demands natively
+// EKSPOR UTAMA: Wajib diekspor sebagai fungsi agar bisa dibungkus oleh Vercel Serverless Architecture
 module.exports = app;
