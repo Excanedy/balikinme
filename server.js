@@ -61,7 +61,7 @@ const mailTransporter = nodemailer.createTransport({
 // ==========================================
 
 // Endpoint: Menyimpan laporan data barang hilang atau ketemu
-app.post('/api/laporkan', async (req, res) => {
+app.post('/api/laporkan', async (req, res) => { ... }) => {
     const { nama_barang, deskripsi, lokasi, kontak_pemilik, tipe_laporan } = req.body;
 
     // Validasi data input fundamental sebelum menyentuh database
