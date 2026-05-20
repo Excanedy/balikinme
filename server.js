@@ -130,8 +130,8 @@ app.post('/api/kirim-email', async (req, res) => {
     }
 });
 
-// Wildcard Route: Kompatibel penuh dengan Express v5
-app.get('/:match*', (req, res) => {
+// Wildcard Route Resmi untuk Express v5
+app.get('/:splat+', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -141,7 +141,7 @@ app.get('/:match*', (req, res) => {
 if (process.env.NODE_ENV !== 'production') {
     const LOCAL_PORT = process.env.PORT || 3000;
     app.listen(LOCAL_PORT, () => {
-        console.log(`🚀 Lingkungan sandbox lokal menyala di http://localhost:${LOCAL_PORT}`);
+        console.log("🚀 Lingkungan sandbox lokal menyala.");
     });
 }
 
